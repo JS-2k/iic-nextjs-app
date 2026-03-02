@@ -15,6 +15,7 @@ export type InterviewSession = {
 const STORAGE_KEY = "iic_interview_sessions";
 
 export const SAMPLE_SESSION_ID = "sample-iic-2026";
+export const SAMPLE_DOTNET_SESSION_ID = "sample-dotnet-2026";
 
 export const SAMPLE_SESSION: InterviewSession = {
   id: SAMPLE_SESSION_ID,
@@ -63,6 +64,65 @@ console.log(isPalindrome("A man, a plan, a canal: Panama")); // true`,
   ],
 };
 
+export const SAMPLE_DOTNET_SESSION: InterviewSession = {
+  id: SAMPLE_DOTNET_SESSION_ID,
+  companyName: "IIC Labs",
+  role: ".NET Core Backend Engineer",
+  jd: "Build resilient .NET Core APIs, design clean architecture, and optimize SQL performance for production systems.",
+  durationMinutes: 45,
+  createdAt: "2026-03-02T00:00:00.000Z",
+  questions: [
+    "What is the difference between abstract class and interface in C#? When would you choose each?",
+    "Explain the difference between ref and out parameters in C#. Give practical examples.",
+    "What is readonly vs const in C#? Mention compile-time and runtime implications.",
+    "What is boxing and unboxing in .NET? Why can it affect performance?",
+    "What is a delegate in C#? Write a simple example using a custom delegate and invocation.",
+    "What is the difference between Task and Thread in .NET? When should each be used?",
+    "In SQL, what is the difference between INNER JOIN, LEFT JOIN, and FULL OUTER JOIN?",
+    "Write an SQL query to return the second highest salary from an Employees table.",
+    "Write an SQL query to find duplicate email values in a Users table with columns (Id, Email).",
+    "How do clustered and non-clustered indexes differ, and how do they impact read/write performance?",
+  ],
+  questionSettings: [
+    { requiresEditor: false },
+    { requiresEditor: false },
+    { requiresEditor: false },
+    { requiresEditor: false },
+    {
+      requiresEditor: true,
+      starterCode: `public delegate int MathOperation(int a, int b);
+
+public class Program
+{
+    static int Add(int x, int y) => x + y;
+
+    public static void Main()
+    {
+        // TODO: assign delegate and invoke it.
+    }
+}`,
+    },
+    { requiresEditor: false },
+    { requiresEditor: false },
+    {
+      requiresEditor: true,
+      starterCode: `-- Employees(Id, Name, Salary)
+-- TODO: Return the second highest salary.
+SELECT 0 AS SecondHighestSalary;`,
+    },
+    {
+      requiresEditor: true,
+      starterCode: `-- Users(Id, Email)
+-- TODO: Return duplicate email values and their counts.
+SELECT Email, COUNT(*) AS DuplicateCount
+FROM Users
+GROUP BY Email
+HAVING COUNT(*) > 1;`,
+    },
+    { requiresEditor: false },
+  ],
+};
+
 function readStore(): Record<string, InterviewSession> {
   if (typeof window === "undefined") {
     return {};
@@ -98,6 +158,9 @@ export function saveSession(session: InterviewSession) {
 export function getSessionById(id: string): InterviewSession | null {
   if (id === SAMPLE_SESSION_ID) {
     return SAMPLE_SESSION;
+  }
+  if (id === SAMPLE_DOTNET_SESSION_ID) {
+    return SAMPLE_DOTNET_SESSION;
   }
 
   const all = readStore();
