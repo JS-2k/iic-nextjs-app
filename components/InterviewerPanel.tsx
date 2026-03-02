@@ -2,10 +2,10 @@
 
 type InterviewerPanelProps = {
   question: string;
-  currentIndex: number;
-  totalQuestions: number;
-  tabWarnings: string[];
   answer: string;
+  isSpeaking: boolean;
+  speakDurationMs: number;
+  questionAnimationKey: string;
   onPrevious: () => void;
   onNext: () => void;
   isFirst: boolean;
@@ -14,10 +14,10 @@ type InterviewerPanelProps = {
 
 export default function InterviewerPanel({
   question,
-  currentIndex,
-  totalQuestions,
-  tabWarnings,
   answer,
+  isSpeaking,
+  speakDurationMs,
+  questionAnimationKey,
   onPrevious,
   onNext,
   isFirst,
@@ -29,38 +29,30 @@ export default function InterviewerPanel({
         AI Interviewer
       </div>
 
-      <div className="space-y-3 overflow-y-auto p-3">
-        <div className="rounded-md border border-slate-700 bg-slate-950/60 p-3">
-          <p className="text-xs uppercase tracking-wide text-slate-400">
-            Question {currentIndex + 1} of {totalQuestions}
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-200">{question}</p>
+      <div className="flex-1 space-y-3 overflow-hidden p-3">
+        <div
+          key={questionAnimationKey}
+          className={`rounded-md border bg-slate-950/60 p-3 question-card-enter ${
+            isSpeaking ? "border-cyan-400/60" : "border-slate-700"
+          }`}
+          style={{ ["--speak-duration" as string]: `${speakDurationMs}ms` }}
+        >
+          <p className="text-center text-xs uppercase tracking-wide text-slate-400">Interview Question</p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+            <span className={`question-audio-progress ${isSpeaking ? "active" : ""}`} />
+          </div>
+          <p className="mt-2 text-center text-sm leading-relaxed text-slate-200">{question}</p>
         </div>
 
         <div className="rounded-md border border-slate-700 bg-slate-950/60 p-3">
-          <p className="text-xs uppercase tracking-wide text-slate-400">Your Spoken Answer Notes</p>
+          <p className="text-center text-xs uppercase tracking-wide text-slate-400">Your Spoken Answer Notes</p>
           <textarea
             value={answer}
             readOnly
             aria-readonly="true"
             placeholder="Capture key points you spoke to the interviewer..."
-            className="mt-2 h-28 w-full resize-none rounded-md border border-slate-700 bg-slate-950/70 p-2 text-sm text-slate-200 outline-none cursor-not-allowed"
+            className="mt-2 h-28 w-full resize-none rounded-md border border-slate-700 bg-slate-950/70 p-2 text-center text-sm text-slate-200 outline-none cursor-not-allowed"
           />
-        </div>
-
-        <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
-          <p className="text-xs uppercase tracking-wide text-amber-300">Tab Switch Warnings</p>
-          {tabWarnings.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-400">No suspicious activity detected.</p>
-          ) : (
-            <ul className="mt-2 space-y-2 text-sm text-amber-200">
-              {tabWarnings.map((warning, idx) => (
-                <li key={`${warning}-${idx}`} className="rounded bg-amber-500/10 px-2 py-1">
-                  {warning}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </div>
 

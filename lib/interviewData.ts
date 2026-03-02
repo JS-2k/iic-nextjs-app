@@ -4,6 +4,10 @@ export type InterviewSession = {
   role: string;
   jd: string;
   questions: string[];
+  questionSettings?: {
+    requiresEditor?: boolean;
+    starterCode?: string;
+  }[];
   durationMinutes: number;
   createdAt: string;
 };
@@ -20,16 +24,42 @@ export const SAMPLE_SESSION: InterviewSession = {
   durationMinutes: 45,
   createdAt: "2026-03-02T00:00:00.000Z",
   questions: [
-    "Tell me about your most recent frontend project and your direct contributions.",
-    "How do you structure a Next.js app for maintainability as it grows?",
-    "Implement longest subarray sum equals k, then explain time complexity.",
-    "When would you choose server components vs client components in Next.js?",
-    "How do you prevent unnecessary re-renders in a complex React screen?",
-    "Design a reusable form validation strategy for large products.",
-    "How do you handle authentication state securely in a browser app?",
-    "What is your debugging workflow when production UI breaks only for some users?",
-    "How would you improve accessibility for a dashboard with heavy data tables?",
-    "If API latency spikes, what UI and architecture changes would you make?",
+    "What happens internally when a React component re-renders? Explain reconciliation and keys.",
+    "How do you prevent unnecessary re-renders in a large React application?",
+    "Write a JavaScript function to reverse a string without using built-in reverse methods, then explain time and space complexity.",
+    "What are common causes of memory leaks in React applications?",
+    "Explain how you would structure a large-scale React project (folder structure & architecture).",
+    "How do you handle global state in your projects? Why did you choose that approach?",
+    "Write a function to check whether a string is a palindrome while ignoring spaces, punctuation, and case. Explain your approach.",
+    "What is the difference between CSR, SSR, and SSG? When would you use each?",
+    "How do you handle API failures and loading states in production apps?",
+    "Tell me about a challenging bug you faced in React and how you solved it.",
+  ],
+  questionSettings: [
+    { requiresEditor: false },
+    { requiresEditor: false },
+    {
+      requiresEditor: true,
+      starterCode: `function reverseString(input) {
+  // TODO: return the reversed string without using split/reverse/join.
+}
+
+console.log(reverseString("hello")); // "olleh"`,
+    },
+    { requiresEditor: false },
+    { requiresEditor: false },
+    { requiresEditor: false },
+    {
+      requiresEditor: true,
+      starterCode: `function isPalindrome(input) {
+  // TODO: ignore spaces/punctuation/case and return true/false.
+}
+
+console.log(isPalindrome("A man, a plan, a canal: Panama")); // true`,
+    },
+    { requiresEditor: false },
+    { requiresEditor: false },
+    { requiresEditor: false },
   ],
 };
 

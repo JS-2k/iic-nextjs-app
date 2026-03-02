@@ -4,18 +4,23 @@ import { useEffect, useState } from "react";
 
 type TimerProps = {
   initialMinutes?: number;
+  active?: boolean;
 };
 
-export default function Timer({ initialMinutes = 30 }: TimerProps) {
+export default function Timer({ initialMinutes = 30, active = true }: TimerProps) {
   const [secondsLeft, setSecondsLeft] = useState(initialMinutes * 60);
 
   useEffect(() => {
+    if (!active) {
+      return;
+    }
+
     const timerId = setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
 
     return () => clearInterval(timerId);
-  }, []);
+  }, [active]);
 
   const minutes = Math.floor(secondsLeft / 60)
     .toString()

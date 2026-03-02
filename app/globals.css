@@ -112,6 +112,47 @@ body {
   }
 }
 
+@keyframes questionEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes questionProgress {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.question-card-enter {
+  animation: questionEnter 420ms ease-out;
+}
+
+.question-audio-progress {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.7), rgba(103, 232, 249, 0.95));
+}
+
+.question-audio-progress.active {
+  animation: questionProgress var(--speak-duration, 2800ms) linear forwards;
+}
+
 .liquid-orb {
   position: relative;
   height: 56px;
