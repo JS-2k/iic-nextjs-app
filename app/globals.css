@@ -24,3 +24,218 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Global scrollbar theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 211, 238, 0.55) rgba(15, 23, 42, 0.7);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.72);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(103, 232, 249, 0.75), rgba(34, 211, 238, 0.45));
+  border: 2px solid rgba(15, 23, 42, 0.75);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(103, 232, 249, 0.95), rgba(34, 211, 238, 0.75));
+}
+
+@keyframes liquidSpin {
+  0% {
+    transform: translate(-50%, -58%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -58%) rotate(360deg);
+  }
+}
+
+@keyframes liquidBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes liquidDriftA {
+  0%,
+  100% {
+    transform: translate(-9px, -6px) scale(1);
+  }
+  50% {
+    transform: translate(5px, 6px) scale(1.12);
+  }
+}
+
+@keyframes liquidDriftB {
+  0%,
+  100% {
+    transform: translate(10px, 7px) scale(1.08);
+  }
+  50% {
+    transform: translate(-7px, -5px) scale(0.92);
+  }
+}
+
+@keyframes liquidDriftC {
+  0%,
+  100% {
+    transform: translate(0px, 10px) scale(0.95);
+  }
+  50% {
+    transform: translate(0px, -8px) scale(1.1);
+  }
+}
+
+@keyframes audioWave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.liquid-orb {
+  position: relative;
+  height: 56px;
+  width: 56px;
+  border-radius: 9999px;
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  background: radial-gradient(circle at 30% 25%, rgba(125, 211, 252, 0.7), rgba(14, 116, 144, 0.35) 55%, rgba(8, 47, 73, 0.8));
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+  overflow: hidden;
+  animation: liquidBob 2.6s ease-in-out infinite;
+}
+
+.liquid-orb::before,
+.liquid-orb::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 115%;
+  height: 115%;
+  border-radius: 42%;
+  background: rgba(186, 230, 253, 0.32);
+  animation: liquidSpin 5.5s linear infinite;
+  z-index: 1;
+}
+
+.liquid-orb::after {
+  width: 125%;
+  height: 125%;
+  border-radius: 38%;
+  background: rgba(34, 211, 238, 0.16);
+  animation-duration: 8s;
+  animation-direction: reverse;
+}
+
+.liquid-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(9px);
+  opacity: 1;
+  mix-blend-mode: screen;
+  z-index: 2;
+}
+
+.liquid-blob-a {
+  left: 8px;
+  top: 12px;
+  height: 24px;
+  width: 24px;
+  background: rgba(224, 242, 254, 0.95);
+  animation: liquidDriftA 2.8s ease-in-out infinite;
+}
+
+.liquid-blob-b {
+  right: 6px;
+  bottom: 8px;
+  height: 26px;
+  width: 26px;
+  background: rgba(34, 211, 238, 0.95);
+  animation: liquidDriftB 3.4s ease-in-out infinite;
+}
+
+.liquid-blob-c {
+  left: 20px;
+  bottom: 5px;
+  height: 18px;
+  width: 18px;
+  background: rgba(56, 189, 248, 0.98);
+  animation: liquidDriftC 2.4s ease-in-out infinite;
+}
+
+.liquid-gloss {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  height: 12px;
+  width: 24px;
+  border-radius: 9999px;
+  background: rgba(224, 242, 254, 0.45);
+  filter: blur(2px);
+  z-index: 3;
+}
+
+.liquid-audio {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  z-index: 4;
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.liquid-bar {
+  width: 3px;
+  border-radius: 9999px;
+  background: rgba(224, 242, 254, 0.9);
+  box-shadow: 0 0 6px rgba(186, 230, 253, 0.75);
+  transform-origin: bottom;
+  animation: audioWave 1.2s ease-in-out infinite;
+}
+
+.liquid-bar-1 {
+  height: 9px;
+  animation-delay: 0s;
+}
+
+.liquid-bar-2 {
+  height: 13px;
+  animation-delay: 0.14s;
+}
+
+.liquid-bar-3 {
+  height: 18px;
+  animation-delay: 0.28s;
+}
+
+.liquid-bar-4 {
+  height: 13px;
+  animation-delay: 0.42s;
+}
+
+.liquid-bar-5 {
+  height: 9px;
+  animation-delay: 0.56s;
+}
