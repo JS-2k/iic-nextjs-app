@@ -3,6 +3,8 @@
 type InterviewerPanelProps = {
   question: string;
   answer: string;
+  micError: string | null;
+  onRetryMic: () => void;
   isSpeaking: boolean;
   speakDurationMs: number;
   questionAnimationKey: string;
@@ -15,6 +17,8 @@ type InterviewerPanelProps = {
 export default function InterviewerPanel({
   question,
   answer,
+  micError,
+  onRetryMic,
   isSpeaking,
   speakDurationMs,
   questionAnimationKey,
@@ -53,6 +57,17 @@ export default function InterviewerPanel({
             placeholder="Capture key points you spoke to the interviewer..."
             className="mt-2 h-28 w-full resize-none rounded-md border border-slate-700 bg-slate-950/70 p-2 text-center text-sm text-slate-200 outline-none cursor-not-allowed"
           />
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <p className={`text-xs ${micError ? "text-rose-300" : "text-slate-400"}`}>
+              {micError ? micError : "Mic is listening automatically after question prompt."}
+            </p>
+            <button
+              onClick={onRetryMic}
+              className="rounded-md border border-cyan-500/60 bg-cyan-500/10 px-2 py-1 text-xs text-cyan-100 transition hover:bg-cyan-500/20"
+            >
+              Retry Mic
+            </button>
+          </div>
         </div>
       </div>
 

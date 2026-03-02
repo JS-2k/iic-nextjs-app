@@ -34,7 +34,7 @@ type SpeechRecognitionLike = {
   continuous: boolean;
   onstart: (() => void) | null;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -49,6 +49,37 @@ type WindowWithSpeechApi = Window & {
 
 const DEFAULT_EDITOR_SNIPPET = `// Add example code, tradeoffs, and edge cases here.`;
 const PRE_START_SECONDS = 8;
+
+const PREFERRED_VOICE_HINTS = [
+  "natural",
+  "neural",
+  "aria",
+  "samantha",
+  "google us english",
+  "microsoft zira",
+  "alloy",
+];
+
+const choosePleasantVoice = (voices: SpeechSynthesisVoice[]) => {
+  if (voices.length === 0) {
+    return null;
+  }
+
+  const scored = voices
+    .map((voice) => {
+      const lower = `${voice.name} ${voice.lang}`.toLowerCase();
+      const hintScore = PREFERRED_VOICE_HINTS.reduce(
+        (score, hint) => (lower.includes(hint) ? score + 3 : score),
+        0,
+      );
+      const englishScore = lower.includes("en-us") || lower.includes("en_us") ? 2 : lower.includes("en") ? 1 : 0;
+      const localScore = voice.localService ? 1 : 0;
+      return { voice, score: hintScore + englishScore + localScore };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  return scored[0]?.voice ?? null;
+};
 
 const estimateSpeechDurationMs = (text: string) => {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
@@ -81,6 +112,8 @@ export default function CandidateSessionPage() {
   const [notes, setNotes] = useState("");
   const [hasInterviewStarted, setHasInterviewStarted] = useState(false);
   const [startCountdown, setStartCountdown] = useState(PRE_START_SECONDS);
+  const [micError, setMicError] = useState<string | null>(null);
+  const [preferredVoice, setPreferredVoice] = useState<SpeechSynthesisVoice | null>(null);
   const spokenQuestionsRef = useRef<Set<string>>(new Set());
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const activeTranscriptionKeyRef = useRef<string | null>(null);
@@ -120,6 +153,7 @@ export default function CandidateSessionPage() {
       speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
 
     if (!SpeechRecognitionCtor) {
+      setMicError("Speech recognition is not supported in this browser.");
       return;
     }
 
@@ -137,9 +171,11 @@ export default function CandidateSessionPage() {
     recognition.interimResults = true;
     recognition.continuous = true;
     activeTranscriptionKeyRef.current = questionKey;
+    setMicError(null);
 
     recognition.onstart = () => {
       setIsListening(true);
+      setMicError(null);
     };
 
     recognition.onresult = (event: SpeechRecognitionEventLike) => {
@@ -156,8 +192,22 @@ export default function CandidateSessionPage() {
       }));
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (event: { error?: string }) => {
       setIsListening(false);
+      const code = event?.error ?? "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        setMicError("Microphone permission is blocked. Please allow mic access and click Retry Mic.");
+        return;
+      }
+      if (code === "audio-capture") {
+        setMicError("No microphone was detected. Check your input device and click Retry Mic.");
+        return;
+      }
+      if (code === "no-speech") {
+        setMicError("No speech detected. Speak clearly and click Retry Mic.");
+        return;
+      }
+      setMicError("Mic connection failed. Click Retry Mic.");
     };
 
     recognition.onend = () => {
@@ -180,7 +230,11 @@ export default function CandidateSessionPage() {
     };
 
     recognitionRef.current = recognition;
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setMicError("Could not start microphone. Click Retry Mic.");
+    }
   };
 
   useEffect(() => {
@@ -273,12 +327,31 @@ export default function CandidateSessionPage() {
   };
 
   useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+
+    const updateVoices = () => {
+      const voices = window.speechSynthesis.getVoices();
+      setPreferredVoice(choosePleasantVoice(voices));
+    };
+
+    updateVoices();
+    window.speechSynthesis.onvoiceschanged = updateVoices;
+
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!hasInterviewStarted || !session || !question) {
       return;
     }
 
     const speakKey = `${session.id}:${currentQuestionIndex}`;
     if (spokenQuestionsRef.current.has(speakKey)) {
+      startTranscription(currentQuestionIndex, speakKey);
       return;
     }
 
@@ -300,10 +373,15 @@ export default function CandidateSessionPage() {
     stopAudioEngines();
     setIsQuestionSpeaking(true);
 
-    const utterance = new SpeechSynthesisUtterance(`Question ${currentQuestionIndex + 1}. ${question}`);
-    utterance.rate = 0.98;
-    utterance.pitch = 1;
+    const utterance = new SpeechSynthesisUtterance(question);
+    utterance.rate = 0.92;
+    utterance.pitch = 1.04;
+    utterance.volume = 1;
     utterance.lang = "en-US";
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+      utterance.lang = preferredVoice.lang || "en-US";
+    }
     utterance.onend = () => {
       setIsQuestionSpeaking(false);
       startTranscription(currentQuestionIndex, speakKey);
@@ -319,7 +397,16 @@ export default function CandidateSessionPage() {
       setIsQuestionSpeaking(false);
       stopAudioEngines();
     };
-  }, [hasInterviewStarted, session, question, currentQuestionIndex]);
+  }, [hasInterviewStarted, session, question, currentQuestionIndex, preferredVoice]);
+
+  const retryMic = () => {
+    if (!session || !hasInterviewStarted) {
+      return;
+    }
+    const speakKey = `${session.id}:${currentQuestionIndex}`;
+    stopAudioWorkflows();
+    startTranscription(currentQuestionIndex, speakKey);
+  };
 
   useEffect(() => {
     return () => {
@@ -458,6 +545,8 @@ export default function CandidateSessionPage() {
           <InterviewerPanel
             question={question}
             answer={answers[currentQuestionIndex] ?? ""}
+            micError={micError}
+            onRetryMic={retryMic}
             isSpeaking={isQuestionSpeaking}
             speakDurationMs={speakDurationMs}
             questionAnimationKey={questionTransitionKey}
