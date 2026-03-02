@@ -6,7 +6,6 @@ type InterviewerPanelProps = {
   totalQuestions: number;
   tabWarnings: string[];
   answer: string;
-  onAnswerChange: (value: string) => void;
   onPrevious: () => void;
   onNext: () => void;
   isFirst: boolean;
@@ -19,7 +18,6 @@ export default function InterviewerPanel({
   totalQuestions,
   tabWarnings,
   answer,
-  onAnswerChange,
   onPrevious,
   onNext,
   isFirst,
@@ -43,9 +41,10 @@ export default function InterviewerPanel({
           <p className="text-xs uppercase tracking-wide text-slate-400">Your Spoken Answer Notes</p>
           <textarea
             value={answer}
-            onChange={(event) => onAnswerChange(event.target.value)}
+            readOnly
+            aria-readonly="true"
             placeholder="Capture key points you spoke to the interviewer..."
-            className="mt-2 h-28 w-full resize-none rounded-md border border-slate-700 bg-slate-950 p-2 text-sm text-slate-100 outline-none focus:border-sky-500"
+            className="mt-2 h-28 w-full resize-none rounded-md border border-slate-700 bg-slate-950/70 p-2 text-sm text-slate-200 outline-none cursor-not-allowed"
           />
         </div>
 

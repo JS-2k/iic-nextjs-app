@@ -10,6 +10,43 @@ import PseudoPanel from "@/components/PseudoPanel";
 import Timer from "@/components/Timer";
 import { getSessionById } from "@/lib/interviewData";
 
+type SpeechRecognitionAlternativeLike = {
+  transcript: string;
+};
+
+type SpeechRecognitionResultLike = {
+  length: number;
+  [index: number]: SpeechRecognitionAlternativeLike;
+};
+
+type SpeechRecognitionResultListLike = {
+  length: number;
+  [index: number]: SpeechRecognitionResultLike;
+};
+
+type SpeechRecognitionEventLike = {
+  results: SpeechRecognitionResultListLike;
+};
+
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+type WindowWithSpeechApi = Window & {
+  SpeechRecognition?: SpeechRecognitionCtor;
+  webkitSpeechRecognition?: SpeechRecognitionCtor;
+};
+
 export default function CandidateSessionPage() {
   const params = useParams<{ sessionId: string }>();
   const sessionId = params?.sessionId;
@@ -27,7 +64,95 @@ export default function CandidateSessionPage() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [isComplete, setIsComplete] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const spokenQuestionsRef = useRef<Set<string>>(new Set());
+  const transcribedQuestionsRef = useRef<Set<string>>(new Set());
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  const stopAudioEngines = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors from aborted sessions.
+      }
+      recognitionRef.current = null;
+    }
+  };
+
+  const stopAudioWorkflows = () => {
+    stopAudioEngines();
+    setIsListening(false);
+  };
+
+  const startTranscription = (questionIndex: number, questionKey: string) => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const speechWindow = window as WindowWithSpeechApi;
+    const SpeechRecognitionCtor =
+      speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+
+    if (!SpeechRecognitionCtor) {
+      return;
+    }
+
+    if (transcribedQuestionsRef.current.has(questionKey)) {
+      return;
+    }
+    transcribedQuestionsRef.current.add(questionKey);
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors from stale instances.
+      }
+      recognitionRef.current = null;
+    }
+
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event: SpeechRecognitionEventLike) => {
+      let nextTranscript = "";
+
+      for (let i = 0; i < event.results.length; i += 1) {
+        nextTranscript += `${event.results[i][0].transcript} `;
+      }
+
+      const normalized = nextTranscript.trim();
+      setAnswers((prev) => ({
+        ...prev,
+        [questionIndex]: normalized,
+      }));
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   useEffect(() => {
     const markFullscreen = () => {
@@ -63,30 +188,47 @@ export default function CandidateSessionPage() {
       return;
     }
 
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
-
     const speakKey = `${session.id}:${currentQuestionIndex}`;
     if (spokenQuestionsRef.current.has(speakKey)) {
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(
-      `Question ${currentQuestionIndex + 1}. ${question}`
-    );
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    spokenQuestionsRef.current.add(speakKey);
+
+    if (!("speechSynthesis" in window)) {
+      startTranscription(currentQuestionIndex, speakKey);
+      return;
+    }
+
+    stopAudioEngines();
+
+    const utterance = new SpeechSynthesisUtterance(`Question ${currentQuestionIndex + 1}. ${question}`);
     utterance.rate = 0.98;
     utterance.pitch = 1;
     utterance.lang = "en-US";
+    utterance.onend = () => {
+      startTranscription(currentQuestionIndex, speakKey);
+    };
+    utterance.onerror = () => {
+      startTranscription(currentQuestionIndex, speakKey);
+    };
 
-    spokenQuestionsRef.current.add(speakKey);
-    window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
 
     return () => {
-      window.speechSynthesis.cancel();
+      stopAudioEngines();
     };
   }, [session, question, currentQuestionIndex]);
+
+  useEffect(() => {
+    return () => {
+      stopAudioEngines();
+    };
+  }, []);
 
   const enterFullscreen = async () => {
     if (!document.fullscreenElement) {
@@ -100,6 +242,8 @@ export default function CandidateSessionPage() {
       return;
     }
 
+    stopAudioWorkflows();
+
     if (currentQuestionIndex >= session.questions.length - 1) {
       setIsComplete(true);
       return;
@@ -109,6 +253,7 @@ export default function CandidateSessionPage() {
   };
 
   const onPrevious = () => {
+    stopAudioWorkflows();
     setCurrentQuestionIndex((prev) => (prev > 0 ? prev - 1 : 0));
   };
 
@@ -168,12 +313,6 @@ export default function CandidateSessionPage() {
             totalQuestions={session.questions.length}
             tabWarnings={tabWarnings}
             answer={answers[currentQuestionIndex] ?? ""}
-            onAnswerChange={(value) =>
-              setAnswers((prev) => ({
-                ...prev,
-                [currentQuestionIndex]: value,
-              }))
-            }
             onPrevious={onPrevious}
             onNext={onNext}
             isFirst={currentQuestionIndex === 0}
@@ -192,7 +331,9 @@ export default function CandidateSessionPage() {
         message={
           isComplete
             ? "Interview complete. Thank you, please wait while we prepare feedback."
-            : `Please answer question ${currentQuestionIndex + 1} clearly before moving to next.`
+            : isListening
+              ? `Listening to your answer for question ${currentQuestionIndex + 1}...`
+              : `Please answer question ${currentQuestionIndex + 1} clearly before moving to next.`
         }
       />
     </main>
